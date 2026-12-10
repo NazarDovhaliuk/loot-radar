@@ -1,0 +1,35 @@
+name: LootRadar Auto Check
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-deals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run LootRadar
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: python check_deals.py
+
+      - name: Save sent deals history
+        run: |
+          git config user.name "LootRadar Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add sent_deals.json
+          git diff --staged --quiet || (git commit -m "Update sent deals" && git push)
